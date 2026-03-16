@@ -1,0 +1,93 @@
+.home-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: 24px 16px;
+  gap: 48px;
+}
+
+.home-header {
+  text-align: center;
+}
+
+.home-title {
+  font-size: 4rem;
+  margin: 0 0 8px;
+  color: var(--color-text);
+}
+
+.home-subtitle {
+  font-size: 1.2rem;
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.home-modes {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 360px;
+}
+
+.home-mode-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 20px 16px;
+  border: 2px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+  min-height: 88px;
+  position: relative;
+}
+
+.home-mode-btn:active {
+  transform: scale(0.97);
+}
+
+.home-mode-btn--script {
+  border-color: var(--color-primary);
+}
+
+.home-mode-btn--draw {
+  border-color: var(--color-success);
+}
+
+.home-mode-btn--improvement {
+  border-color: var(--color-warning);
+}
+
+.home-mode-icon {
+  font-size: 1.5rem;
+}
+
+.home-mode-label {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.home-mode-desc {
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+}
+
+.home-mode-badge {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  background: var(--color-warning);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 10px;
+  min-width: 24px;
+  text-align: center;
+}

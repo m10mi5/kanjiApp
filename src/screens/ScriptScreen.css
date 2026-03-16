@@ -1,0 +1,112 @@
+.script-screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.deck-chooser {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 32px 16px;
+  gap: 16px;
+}
+
+.deck-chooser-title {
+  font-size: 1.3rem;
+  color: var(--color-text);
+  margin: 0 0 8px;
+}
+
+.deck-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 20px 24px;
+  border: 2px solid var(--color-primary);
+  border-radius: 12px;
+  background: var(--color-surface);
+  cursor: pointer;
+  width: 100%;
+  max-width: 340px;
+  min-height: 72px;
+  transition: transform 0.15s;
+}
+
+.deck-btn:active {
+  transform: scale(0.97);
+}
+
+.deck-btn-name {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.deck-btn-desc {
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+}
+
+.script-progress {
+  text-align: center;
+  padding: 8px 16px;
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+}
+
+.script-card-area {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  position: relative;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.script-tap-hint {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 1.5rem;
+  color: var(--color-text-tertiary);
+  pointer-events: none;
+  opacity: 0.4;
+}
+
+.script-tap-hint--left {
+  left: 4px;
+}
+
+.script-tap-hint--right {
+  right: 4px;
+}
+
+.script-hint-text {
+  text-align: center;
+  padding: 4px 16px 12px;
+  color: var(--color-text-tertiary);
+  font-size: 0.75rem;
+}
+
+.script-controls {
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px 24px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.script-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 16px;
+  gap: 16px;
+  color: var(--color-text-secondary);
+}

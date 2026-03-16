@@ -1,0 +1,87 @@
+.draw-screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.draw-progress {
+  text-align: center;
+  padding: 8px 16px;
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.draw-marked-badge {
+  color: var(--color-warning);
+}
+
+.draw-target {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 16px;
+  gap: 4px;
+}
+
+.draw-target-character {
+  font-size: 3.5rem;
+  color: var(--color-text);
+  line-height: 1;
+}
+
+.draw-target-meaning {
+  font-size: 1rem;
+  color: var(--color-text-secondary);
+  text-transform: capitalize;
+}
+
+.draw-feedback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px;
+  margin: 8px 16px;
+  border-radius: 12px;
+  gap: 4px;
+}
+
+.draw-feedback--pass {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.draw-feedback--fail {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.draw-score {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.draw-result {
+  font-size: 0.95rem;
+}
+
+.draw-controls {
+  display: flex;
+  gap: 8px;
+  padding: 16px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.draw-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 16px;
+  gap: 16px;
+  color: var(--color-text-secondary);
+}

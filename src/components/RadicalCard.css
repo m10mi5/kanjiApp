@@ -1,0 +1,71 @@
+.radical-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 24px;
+  background: var(--color-surface);
+  border-radius: 16px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  user-select: none;
+  -webkit-user-select: none;
+  min-height: 300px;
+  position: relative;
+}
+
+.radical-card--marked {
+  border: 2px solid var(--color-warning);
+}
+
+.radical-card-character {
+  font-size: 6rem;
+  line-height: 1;
+  margin-bottom: 16px;
+  color: var(--color-text);
+}
+
+.radical-card-meaning {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--color-text);
+  margin-bottom: 4px;
+  text-transform: capitalize;
+}
+
+.radical-card-strokes {
+  font-size: 0.9rem;
+  color: var(--color-text-secondary);
+}
+
+.radical-card-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: var(--color-warning);
+  color: #fff;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.radical-card-details {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+  text-align: center;
+  width: 100%;
+}
+
+.radical-card-mnemonic {
+  font-size: 0.95rem;
+  color: var(--color-text-secondary);
+  font-style: italic;
+  margin: 0 0 8px;
+}
+
+.radical-card-category {
+  font-size: 0.85rem;
+  color: var(--color-text-tertiary);
+  margin: 0;
+}

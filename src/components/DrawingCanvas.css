@@ -1,0 +1,15 @@
+.drawing-canvas-container {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding: 0 16px;
+}
+
+.drawing-canvas {
+  border: 2px solid var(--color-border);
+  border-radius: 12px;
+  background: #fff;
+  touch-action: none;
+  cursor: crosshair;
+  max-width: 400px;
+}
