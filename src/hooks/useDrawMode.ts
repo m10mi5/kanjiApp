@@ -30,7 +30,7 @@ export function useDrawMode(radicals: Radical[]) {
 
   const checkDrawing = useCallback(() => {
     if (!currentRadical) return null;
-    const result = computeScore(strokes, currentRadical.character);
+    const result = computeScore(strokes, currentRadical.character, currentRadical.strokeCount);
     setScore(result);
     setPhase('checked');
     return result;

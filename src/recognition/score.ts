@@ -3,7 +3,17 @@ import { normalizePoints, getBoundingBox } from './normalize';
 import { getTemplatePointCloud } from './template';
 import { filterTinyStrokes, hasMinimumInk, aspectRatioPenalty, flattenStrokes } from './safeguards';
 
-export const PASS_THRESHOLD = 60;
+export const PASS_THRESHOLD = 65;
+
+/**
+ * Penalty for stroke count difference between user strokes and expected count.
+ * Each off-by-one reduces the multiplier by 0.15, down to a minimum of 0.4.
+ */
+export function strokeCountPenalty(userStrokeCount: number, expectedStrokeCount: number): number {
+  const diff = Math.abs(userStrokeCount - expectedStrokeCount);
+  if (diff === 0) return 1.0;
+  return Math.max(0.4, 1.0 - diff * 0.15);
+}
 
 /**
  * Compute one-directional average nearest-neighbor distance from A to B.
@@ -60,13 +70,13 @@ function subsample(points: Point[], maxPoints: number): Point[] {
  * Precision is weighted higher because a thin correct stroke should score well
  * even if it doesn't cover the full glyph outline.
  *
- * @param tolerance Distance threshold in normalized space (0–1). Default 0.15
- *   means "within 15% of the character's largest dimension".
+ * @param tolerance Distance threshold in normalized space (0–1). Default 0.10
+ *   means "within 10% of the character's largest dimension".
  */
 export function coverageScore(
   userCloud: Point[],
   templateCloud: Point[],
-  tolerance: number = 0.15,
+  tolerance: number = 0.10,
 ): number {
   if (userCloud.length === 0 || templateCloud.length === 0) return 0;
   const tol2 = tolerance * tolerance;
@@ -99,14 +109,16 @@ export function coverageScore(
   }
   const recall = templateNear / templateCloud.length;
 
-  // Weighted: precision matters more (user drew in right area)
-  return precision * 0.7 + recall * 0.3;
+  // Weighted: precision-heavy — a thin correct stroke should score well
+  // even without covering every template edge pixel
+  return precision * 0.6 + recall * 0.4;
 }
 
 /**
  * Compute a 0–100 similarity score between user strokes and a target radical character.
+ * When expectedStrokeCount is provided, the score is penalized for incorrect stroke count.
  */
-export function computeScore(userStrokes: Stroke[], targetCharacter: string): number {
+export function computeScore(userStrokes: Stroke[], targetCharacter: string, expectedStrokeCount?: number): number {
   // Apply safeguards
   const filteredStrokes = filterTinyStrokes(userStrokes);
   if (!hasMinimumInk(filteredStrokes)) return 0;
@@ -134,6 +146,11 @@ export function computeScore(userStrokes: Stroke[], targetCharacter: string): nu
   const templateBB = getBoundingBox(template);
   const arPenalty = aspectRatioPenalty(userBB, templateBB);
 
-  const rawScore = coverage * 100 * arPenalty;
+  // Apply stroke count penalty
+  const scPenalty = expectedStrokeCount != null
+    ? strokeCountPenalty(filteredStrokes.length, expectedStrokeCount)
+    : 1.0;
+
+  const rawScore = coverage * 100 * arPenalty * scPenalty;
   return Math.round(Math.max(0, Math.min(100, rawScore)));
 }

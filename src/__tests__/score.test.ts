@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { chamferDistance, coverageScore, computeScore, PASS_THRESHOLD } from '../recognition/score';
+import { chamferDistance, coverageScore, computeScore, strokeCountPenalty, PASS_THRESHOLD } from '../recognition/score';
 import type { Point, Stroke } from '../recognition/types';
 
 describe('chamferDistance', () => {
@@ -86,5 +86,36 @@ describe('computeScore', () => {
   it('PASS_THRESHOLD is defined and reasonable', () => {
     expect(PASS_THRESHOLD).toBeGreaterThan(0);
     expect(PASS_THRESHOLD).toBeLessThanOrEqual(100);
+  });
+
+  it('accepts expectedStrokeCount parameter', () => {
+    const stroke: Stroke = [];
+    for (let i = 0; i < 100; i++) {
+      stroke.push({ x: i * 3, y: 150 });
+    }
+    const scoreWithCount = computeScore([stroke], '一', 1);
+    expect(scoreWithCount).toBeGreaterThanOrEqual(0);
+    expect(scoreWithCount).toBeLessThanOrEqual(100);
+  });
+});
+
+describe('strokeCountPenalty', () => {
+  it('returns 1.0 for matching stroke count', () => {
+    expect(strokeCountPenalty(3, 3)).toBe(1.0);
+  });
+
+  it('returns 0.85 for 1 stroke difference', () => {
+    expect(strokeCountPenalty(2, 3)).toBe(0.85);
+    expect(strokeCountPenalty(4, 3)).toBe(0.85);
+  });
+
+  it('returns 0.4 minimum for large differences', () => {
+    expect(strokeCountPenalty(10, 1)).toBe(0.4);
+    expect(strokeCountPenalty(1, 10)).toBe(0.4);
+  });
+
+  it('decreases linearly per stroke difference', () => {
+    expect(strokeCountPenalty(3, 5)).toBe(0.7);
+    expect(strokeCountPenalty(1, 4)).toBe(0.55);
   });
 });

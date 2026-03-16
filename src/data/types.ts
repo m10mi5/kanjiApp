@@ -2,6 +2,7 @@ export interface Radical {
   id: string;
   character: string;
   meaning: string;
+  reading: string;
   strokeCount: number;
   mnemonic?: string;
   category?: string;

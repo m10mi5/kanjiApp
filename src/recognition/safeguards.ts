@@ -41,17 +41,16 @@ export function aspectRatioPenalty(
   const templateAR = safeAspectRatio(templateBBox.width, templateBBox.height);
   // Log-ratio: symmetric, scale-independent
   const logDiff = Math.abs(Math.log(userAR) - Math.log(templateAR));
-  // No penalty below 0.5 log-ratio (~1.65x difference)
-  // Full penalty (0.5) at 2.0 log-ratio (~7.4x difference)
-  if (logDiff < 0.5) return 1.0;
-  if (logDiff > 2.0) return 0.5;
-  return 1.0 - 0.5 * ((logDiff - 0.5) / 1.5);
+  // No penalty below 1.0 log-ratio (~2.7x difference)
+  // Full penalty (0.6) at 3.0 log-ratio (~20x difference)
+  if (logDiff < 1.0) return 1.0;
+  if (logDiff > 3.0) return 0.6;
+  return 1.0 - 0.4 * ((logDiff - 1.0) / 2.0);
 }
 
 function safeAspectRatio(w: number, h: number): number {
   if (h === 0 && w === 0) return 1;
   if (h === 0) return w / 1; // treat 0 height as 1px
-  return w / h;
   return w / h;
 }
 

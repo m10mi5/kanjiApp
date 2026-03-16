@@ -1,79 +1,170 @@
 .draw-screen {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.draw-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 16px;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .draw-progress {
-  text-align: center;
-  padding: 8px 16px;
   color: var(--color-text-secondary);
-  font-size: 0.9rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-.draw-marked-badge {
-  color: var(--color-warning);
+  font-size: 0.8rem;
+  min-width: 36px;
+  white-space: nowrap;
 }
 
 .draw-target {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 8px 16px;
-  gap: 4px;
+  align-items: baseline;
+  gap: 8px;
+  justify-content: center;
+  flex: 1;
+  min-width: 0;
 }
 
-.draw-target-character {
-  font-size: 3.5rem;
+.draw-target-reading {
+  font-size: 1.1rem;
+  font-weight: 600;
   color: var(--color-text);
-  line-height: 1;
+  font-style: italic;
 }
 
 .draw-target-meaning {
-  font-size: 1rem;
+  font-size: 0.9rem;
   color: var(--color-text-secondary);
   text-transform: capitalize;
 }
 
-.draw-feedback {
-  display: flex;
-  flex-direction: column;
+/* Slider toggle */
+.draw-hint-slider {
+  position: relative;
+  display: inline-flex;
   align-items: center;
-  padding: 16px;
-  margin: 8px 16px;
-  border-radius: 12px;
-  gap: 4px;
+  cursor: pointer;
+  flex-shrink: 0;
+  gap: 6px;
 }
 
-.draw-feedback--pass {
-  background: var(--color-success-bg);
+.draw-hint-label {
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+  user-select: none;
+}
+
+.draw-hint-slider input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.draw-hint-slider-track {
+  display: inline-block;
+  width: 40px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--color-border);
+  position: relative;
+  transition: background 0.2s;
+}
+
+.draw-hint-slider-track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s;
+}
+
+.draw-hint-slider input:checked + .draw-hint-slider-track {
+  background: var(--color-primary);
+}
+
+.draw-hint-slider input:checked + .draw-hint-slider-track::after {
+  transform: translateX(18px);
+}
+
+/* Canvas area with flash animation */
+.draw-canvas-area {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  padding: 4px 16px;
+  border-radius: 12px;
+  margin: 0 8px;
+  transition: background 0.15s;
+}
+
+.draw-canvas-area--pass {
+  animation: flash-pass 0.6s ease-out;
+}
+
+.draw-canvas-area--fail {
+  animation: flash-fail 0.6s ease-out;
+}
+
+@keyframes flash-pass {
+  0% { background: rgba(45, 138, 78, 0.35); }
+  100% { background: transparent; }
+}
+
+@keyframes flash-fail {
+  0% { background: rgba(212, 67, 67, 0.35); }
+  100% { background: transparent; }
+}
+
+/* Score badge in bottom-right */
+.draw-score-badge {
+  position: absolute;
+  bottom: 12px;
+  right: 24px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--color-text-tertiary);
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* Pass/No-pass label */
+.draw-result-label {
+  font-size: 1rem;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 8px;
+}
+
+.draw-result-label--pass {
   color: var(--color-success);
 }
 
-.draw-feedback--fail {
-  background: var(--color-danger-bg);
+.draw-result-label--fail {
   color: var(--color-danger);
-}
-
-.draw-score {
-  font-size: 1.5rem;
-  font-weight: 700;
-}
-
-.draw-result {
-  font-size: 0.95rem;
 }
 
 .draw-controls {
   display: flex;
   gap: 8px;
-  padding: 16px;
+  padding: 8px 16px;
   justify-content: center;
+  align-items: center;
   flex-wrap: wrap;
+  flex-shrink: 0;
 }
 
 .draw-empty {

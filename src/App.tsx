@@ -38,7 +38,6 @@ export default function App() {
         <DrawScreen
           onBack={goHome}
           addImprovement={improvement.addRadical}
-          isMarked={improvement.isMarked}
         />
       );
 
@@ -47,7 +46,6 @@ export default function App() {
         <DrawScreen
           onBack={() => setScreen('improvement')}
           addImprovement={improvement.addRadical}
-          isMarked={improvement.isMarked}
           customRadicals={getRadicalsByIds(improvement.radicalIds)}
         />
       );

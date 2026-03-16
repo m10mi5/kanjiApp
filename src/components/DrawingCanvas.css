@@ -1,8 +1,9 @@
 .drawing-canvas-container {
   display: flex;
   justify-content: center;
+  align-items: center;
   width: 100%;
-  padding: 0 16px;
+  height: 100%;
 }
 
 .drawing-canvas {
@@ -11,5 +12,4 @@
   background: #fff;
   touch-action: none;
   cursor: crosshair;
-  max-width: 400px;
 }

@@ -56,8 +56,8 @@ describe('aspectRatioPenalty', () => {
     expect(penalty).toBeLessThan(1);
   });
 
-  it('returns at least 0.5 for extreme differences', () => {
+  it('returns at least 0.6 for extreme differences', () => {
     const penalty = aspectRatioPenalty({ width: 1000, height: 1 }, { width: 1, height: 1000 });
-    expect(penalty).toBeGreaterThanOrEqual(0.5);
+    expect(penalty).toBeGreaterThanOrEqual(0.6);
   });
 });

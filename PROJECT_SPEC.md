@@ -46,7 +46,7 @@ kanjiApp/
     │   ├── types.ts                  # Point { x, y }, Stroke = Point[]
     │   ├── normalize.ts              # getCentroid, getBoundingBox, normalizePoints, resamplePoints
     │   ├── template.ts               # OffscreenCanvas rendering → edge extraction → point cloud cache
-    │   ├── score.ts                  # coverageScore, chamferDistance, computeScore, PASS_THRESHOLD
+    │   ├── score.ts                  # coverageScore, chamferDistance, computeScore, strokeCountPenalty, PASS_THRESHOLD
     │   ├── safeguards.ts             # filterTinyStrokes, hasMinimumInk, aspectRatioPenalty, flattenStrokes
     │   └── index.ts                  # Barrel exports
     │
@@ -56,7 +56,7 @@ kanjiApp/
     ├── components/
     │   ├── Header.tsx / .css         # Sticky header with back button + title + optional right action
     │   ├── RadicalCard.tsx / .css    # Radical display: character, meaning, strokes, badge, details
-    │   └── DrawingCanvas.tsx / .css  # <canvas> with pointer events, real-time stroke rendering, guide overlay
+    │   └── DrawingCanvas.tsx / .css  # <canvas> with pointer events, ink-brush taper rendering, toggleable guide overlay
     │
     ├── screens/
     │   ├── HomeScreen.tsx / .css     # Three mode buttons (Script, Draw, Improvement Needed) + badge
@@ -67,11 +67,11 @@ kanjiApp/
     └── __tests__/
         ├── shuffle.test.ts           # 5 tests
         ├── normalize.test.ts         # 12 tests
-        ├── score.test.ts             # 11 tests
+        ├── score.test.ts             # 16 tests
         ├── safeguards.test.ts        # 9 tests
         ├── HomeScreen.test.tsx       # 4 tests
         ├── ScriptScreen.test.tsx     # 4 tests
-        ├── DrawScreen.test.tsx       # 5 tests
+        ├── DrawScreen.test.tsx       # 6 tests
         └── ImprovementScreen.test.tsx # 5 tests
 ```
 
@@ -85,6 +85,7 @@ interface Radical {
   id: string;          // "radical-001" through "radical-050" — stable, deterministic
   character: string;   // The radical character, e.g. "一"
   meaning: string;     // English meaning, e.g. "one"
+  reading: string;     // Romanized Japanese reading, e.g. "ichi"
   strokeCount: number; // Stroke count, e.g. 1
   mnemonic?: string;   // Optional learning aid text
   category?: string;   // Optional group: "numbers", "strokes", "people", "body", "nature", "objects", "size", "action", "colors", "animals", "position"
@@ -227,14 +228,17 @@ type Screen = 'home' | 'script' | 'draw' | 'improvement' | 'draw-improvement'
 5. **Back**: returns to deck chooser; from deck chooser, returns to home
 
 ### Draw Mode
-1. **Target display**: radical character + meaning at top
-2. **Drawing canvas**: `<canvas>` with pointer events, guide character overlay (30% opacity), dashed grid lines
-3. **Drawing phase controls**: Clear (disabled if empty), Undo (disabled if empty), Check (disabled if empty)
-4. **After Check**: shows score feedback panel (green pass / red fail), displays "Score: X/100"
-5. **Checked phase controls**: Try Again, Next → (or Done ✓ on last radical)
-6. **Auto-improvement**: if score < 60 (PASS_THRESHOLD), radical is auto-added to improvement list
-7. **Progress**: "Radical X of Y" with ★ badge if marked
-8. **Back**: returns to home (or to improvement screen for draw-improvement)
+1. **Top bar**: progress ("X/Y") + romaji reading + English meaning + hint slider toggle. No kanji character shown above the card.
+2. **Drawing canvas**: `<canvas>` filling remaining viewport height, pointer events, toggleable guide character overlay (30% opacity) + dashed grid lines, ink-brush taper rendering (thick start → thin end). Canvas uses `setPointerCapture` so strokes can extend outside the canvas boundary.
+3. **Ink-brush strokes**: Each stroke segment tapers from 6px at the start to 1.5px at the end, like a real brush pen. After check, ink color changes to green (pass) or red (fail).
+4. **Hint toggle**: CSS slider toggle controls visibility of the guide character and grid lines
+5. **Canvas gestures**: Single tap plays pronunciation via Speech Synthesis API (`ja-JP`). Double tap (<300ms) adds radical to improvement list.
+6. **Drawing phase controls**: Clear (disabled if empty), Undo (disabled if empty), Check (disabled if empty)
+7. **After Check**: canvas area flashes green/red, ink color changes to green/red, score shown as small badge in bottom-right corner. Controls show "Pass" or "No Pass" label.
+8. **Checked phase controls**: Pass/No-Pass label + Try Again, Next → (or Done ✓ on last radical)
+9. **Auto-improvement**: if score < 60 (PASS_THRESHOLD), radical is auto-added to improvement list
+10. **No scrolling**: Draw screen uses `height: 100dvh` with `overflow: hidden` — everything fits in the viewport
+11. **Back**: returns to home (or to improvement screen for draw-improvement)
 
 ### Improvement Needed
 - **Non-empty state**: count header, practice button (✏️ Practice in Draw), radical list with remove buttons, Clear All button (two-step confirmation: first click → "Confirm Clear")
@@ -250,23 +254,29 @@ type Screen = 'home' | 'script' | 'draw' | 'improvement' | 'draw-improvement'
 2. **User point cloud**: Flatten filtered strokes → `normalizePoints` (translate centroid to origin, scale largest dimension to 1.0)
 3. **Template point cloud**: Render character to `OffscreenCanvas` (128×128, 80% font size, CJK font stack) → extract **edge pixels only** (dark pixels with ≥1 light 4-connected neighbor) → normalize → cache per character
 4. **Subsample**: Both clouds reduced to max **300** points via uniform-step subsampling
-5. **Coverage scoring** (`coverageScore`): Tolerance-based precision + recall with default tolerance **0.15** (15% of character size)
-   - **Precision** (weight 0.7): fraction of user points within tolerance of any template point
-   - **Recall** (weight 0.3): fraction of template points within tolerance of any user point
-   - Result: `precision × 0.7 + recall × 0.3` → value in [0, 1]
+5. **Coverage scoring** (`coverageScore`): Tolerance-based precision + recall with default tolerance **0.10** (10% of character size)
+   - **Precision** (weight 0.6): fraction of user points within tolerance of any template point
+   - **Recall** (weight 0.4): fraction of template points within tolerance of any user point
+   - Result: `precision × 0.6 + recall × 0.4` → value in [0, 1]
 6. **Aspect ratio penalty** (`aspectRatioPenalty`): Log-ratio comparison of bounding box shapes
-   - No penalty if log-ratio diff < 0.5 (~1.65× difference)
-   - Linear penalty down to 0.5 at log-ratio diff > 2.0 (~7.4× difference)
-7. **Final score**: `round(coverage × 100 × arPenalty)`, clamped to [0, 100]
-8. **Pass/fail**: `PASS_THRESHOLD = 60`
+   - No penalty if log-ratio diff < 1.0 (~2.7× difference)
+   - Linear penalty down to 0.6 at log-ratio diff > 3.0 (~20× difference)
+7. **Stroke count penalty** (`strokeCountPenalty`): Compares user stroke count to `radical.strokeCount`
+   - Each stroke off reduces multiplier by 0.15 (1 off = 0.85, 2 off = 0.70, etc.)
+   - Minimum multiplier: 0.4
+8. **Final score**: `round(coverage × 100 × arPenalty × scPenalty)`, clamped to [0, 100]
+9. **Pass/fail**: `PASS_THRESHOLD = 65`
 
 ### Constants
 | Constant | Value | Location |
 |----------|-------|----------|
-| `PASS_THRESHOLD` | 60 | `score.ts` |
+| `PASS_THRESHOLD` | 65 | `score.ts` |
 | `TEMPLATE_SIZE` | 128 | `template.ts` |
 | Max subsample | 300 | `score.ts` |
-| Coverage tolerance | 0.15 | `score.ts` |
+| Coverage tolerance | 0.10 | `score.ts` |
+| Stroke count penalty | 0.15/stroke, min 0.4 | `score.ts` |
+| Ink max stroke width | 6px | `DrawingCanvas.tsx` |
+| Ink min stroke width | 1.5px | `DrawingCanvas.tsx` |
 | Min stroke points | 3 | `safeguards.ts` |
 | Min stroke length | 5px | `safeguards.ts` |
 | Min total ink | 10 points | `safeguards.ts` |
@@ -292,10 +302,11 @@ App
 │       └── Controls (Start, Restart, Shuffle)
 ├── DrawScreen
 │   ├── Header (onBack → goHome or goImprovement)
-│   ├── Target display (character + meaning)
-│   ├── DrawingCanvas (strokes, onStrokeComplete, disabled, guideCharacter)
-│   ├── [Feedback panel] (score, pass/fail)
-│   └── Controls (Clear, Undo, Check / Try Again, Next, Done)
+│   ├── Top bar (progress + reading/meaning + hint slider)
+│   ├── DrawingCanvas (strokes, onStrokeComplete, onTap, disabled, guideCharacter, showGuide, inkColor)
+│   ├── [Score badge] (bottom-right corner, small)
+│   ├── [Flash animation] (green/red on canvas area + ink recolor)
+│   └── Controls (Clear, Undo, Check / Pass•No-Pass + Try Again, Next, Done)
 └── ImprovementScreen
     ├── Header (onBack → goHome, rightAction → Clear All)
     ├── [Empty state] — explanation text
@@ -310,10 +321,10 @@ App
 |-----------|-----------|
 | `Header` | `title: string`, `onBack?: () => void`, `rightAction?: ReactNode` |
 | `RadicalCard` | `radical: Radical`, `showDetails: boolean`, `isMarked: boolean` |
-| `DrawingCanvas` | `strokes: Stroke[]`, `onStrokeComplete: (Stroke) => void`, `disabled?: boolean`, `guideCharacter?: string` |
+| `DrawingCanvas` | `strokes: Stroke[]`, `onStrokeComplete: (Stroke) => void`, `onTap?: () => void`, `disabled?: boolean`, `guideCharacter?: string`, `showGuide?: boolean`, `inkColor?: string` |
 | `HomeScreen` | `onNavigate: (screen: string) => void`, `improvementCount: number` |
 | `ScriptScreen` | `onBack: () => void`, `isMarked: (id) => boolean`, `toggleMarked: (id) => void` |
-| `DrawScreen` | `onBack: () => void`, `addImprovement: (id) => void`, `isMarked: (id) => boolean`, `customRadicals?: Radical[]` |
+| `DrawScreen` | `onBack: () => void`, `addImprovement: (id) => void`, `customRadicals?: Radical[]` |
 | `ImprovementScreen` | `onBack, radicalIds, removeRadical, clearAll, onPracticeScript?, onPracticeDraw?` |
 
 ---
@@ -353,7 +364,7 @@ App
 
 ## Test Suite
 
-**8 test files, 55 tests total. All must pass.**
+**8 test files, 61 tests total. All must pass.**
 
 ### Unit Tests
 
@@ -361,7 +372,7 @@ App
 |------|-------|--------|
 | `shuffle.test.ts` | 5 | Same elements preserved, no mutation, empty array, single element, statistical randomness |
 | `normalize.test.ts` | 12 | `getCentroid` (empty, single, multi), `getBoundingBox` (empty, computed), `normalizePoints` (empty, centering, scaling, all-same-points), `resamplePoints` (empty, n-points, n=1) |
-| `score.test.ts` | 11 | `chamferDistance` (identical=0, different>0, symmetric), `coverageScore` (identical=1, overlapping>0.7, disjoint=0, empty=0), `computeScore` (empty=0, insufficient=0, valid range, threshold defined) |
+| `score.test.ts` | 16 | `chamferDistance` (identical=0, different>0, symmetric), `coverageScore` (identical=1, overlapping>0.7, disjoint=0, empty=0), `computeScore` (empty=0, insufficient=0, valid range, threshold defined, with expectedStrokeCount), `strokeCountPenalty` (exact match=1, off-by-1=0.9, large diff=0.5, linear) |
 | `safeguards.test.ts` | 9 | `filterTinyStrokes` (removes short, keeps long, empty), `hasMinimumInk` (below/above threshold), `aspectRatioPenalty` (same=1, similar~1, extreme<1, zero-dims) |
 
 ### Integration Tests
@@ -370,7 +381,7 @@ App
 |------|-------|--------|
 | `HomeScreen.test.tsx` | 4 | Three mode buttons render, navigation to Script, Draw, and Improvement |
 | `ScriptScreen.test.tsx` | 4 | Deck chooser shown, cards after selection, back navigation, controls visible |
-| `DrawScreen.test.tsx` | 5 | Target radical display, canvas present, controls present, disabled when empty, back navigation |
+| `DrawScreen.test.tsx` | 6 | Reading/meaning display (no kanji), canvas present, controls present, disabled when empty, back navigation, hint slider toggle |
 | `ImprovementScreen.test.tsx` | 5 | Empty state + explanation, back navigation, localStorage persistence across remount, remove radical, clear all with confirmation |
 
 ---
